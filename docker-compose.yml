@@ -1,0 +1,43 @@
+# Despliegue conjunto de los tres microservicios.
+# Requiere los tres repos en la misma carpeta (Practica3/):
+#   acquisition-service/  prediction-service/  orchestador/
+# MongoDB sigue en el equipo anfitrión (host.docker.internal:27017),
+# configurado en el .env.docker de cada servicio.
+#
+# Uso (desde esta carpeta):  docker compose up -d --build
+
+services:
+
+  acquisition-service:
+    build: ../acquisition-service
+    image: acquisition-service:1.0
+    container_name: acquisition-service
+    env_file: ../acquisition-service/.env.docker
+    ports:
+      - "3001:3001"
+    restart: unless-stopped
+
+  prediction-service:
+    build: ../prediction-service
+    image: prediction-service:1.0
+    container_name: prediction-service
+    env_file: ../prediction-service/.env.docker
+    ports:
+      - "3002:3002"
+    restart: unless-stopped
+
+  orchestrator-service:
+    build: .
+    image: orchestrator-service:1.0
+    container_name: orchestrator-service
+    env_file: .env.docker
+    environment:
+      # Dentro de la red de Compose, cada servicio se encuentra por su nombre
+      ACQUISITION_URL: http://acquisition-service:3001
+      PREDICTION_URL: http://prediction-service:3002
+    ports:
+      - "8080:8080"
+    depends_on:
+      - acquisition-service
+      - prediction-service
+    restart: unless-stopped
